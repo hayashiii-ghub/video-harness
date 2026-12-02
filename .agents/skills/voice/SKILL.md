@@ -20,20 +20,20 @@ description: 声を作る・選ぶ・読み直すとき、声の終わりの雑�
 
 ## Shorts
 
-台本の全文を1回で読ませる丸ごと生成を3本作り、場面に切って、場面ごとにどの回を使うか決める（1本だけにした試し〔8本〕は、場面ごとの読み直しが増えて回数が減らず〔1本あたり約3.6回、3本は約3.4回〕、引っかかったまま残る場面も多かった）。道具は Shorts の型の `tools/`（whole.py・split.py・takes.py）、基準の声は型の `assets/voice/` に置いた、前に公開した回の丸ごとの声。
+台本の全文を1回で読ませる丸ごと生成を3本作り、場面に切って、場面ごとにどの回を使うか決める（1本だけにした試し〔8本〕は、場面ごとの読み直しが増えて回数が減らず〔1本あたり約3.6回、3本は約3.4回〕、引っかかったまま残る場面も多かった）。道具は `common/` の whole.py・split.py・takes.py（作業フォルダには直下に写る）。基準の声は型の `assets/voice/` に置いた、前に公開した回の丸ごとの声（無ければ渡さなくてよい）。お便りで呼ばれる名前があれば、`VOICE_NAME=<ひらがな>` を付けて takes.py を動かすと、名前の読み違いも見る。
 
 ```sh
-python3 -I tools/whole.py                                  # 全文を1場面にした whole/ を作る
+python3 -I whole.py                                  # 全文を1場面にした whole/ を作る
 cd whole && for k in 1 2 3; do GEMINI_API_KEY=… node tts.mjs all && cp audio/all.wav audio/takes/all-$k.wav; done && cd ..
 mkdir -p audio/takes
-for k in 1 2 3; do uv run -q --with mlx-whisper --with pykakasi --with numpy python -I tools/split.py . whole/audio/takes/all-$k.wav w$k; done
-uv run -q --with mlx-whisper --with pykakasi --with praat-parselmouth --with numpy --with scipy python -I tools/takes.py assets/voice/<基準の声>.wav
+for k in 1 2 3; do uv run -q --with mlx-whisper --with pykakasi --with numpy python -I split.py . whole/audio/takes/all-$k.wav w$k; done
+uv run -q --with mlx-whisper --with pykakasi --with praat-parselmouth --with numpy --with scipy python -I takes.py assets/voice/<基準の声>.wav
 uv run -q --with numpy python -I declick.py
 GAP=0.15 uv run -q --with numpy python -I cut-gaps.py
 ```
 
-- `tools/takes.py` は、土台の回を1本決め、読み違い・上ずり・雑音のある場面だけほかの回に替えて `audio/<id>.wav` に写す。決め方は `tools/takes.py` の頭。回を混ぜすぎると声の調子が飛ぶ。
-- 「読み直し」に出た場面は、その場面の読み上げ文の読点を抜いて `node tts.mjs <id>` で読み直し、`tools/takes.py` をもう一度。
+- `takes.py` は、土台の回を1本決め、読み違い・上ずり・雑音のある場面だけほかの回に替えて `audio/<id>.wav` に写す。決め方は `takes.py` の頭。回を混ぜすぎると声の調子が飛ぶ。
+- 「読み直し」に出た場面は、その場面の読み上げ文の読点を抜いて `node tts.mjs <id>` で読み直し、`takes.py` をもう一度。
 - 最後は作り手が聞いて決める。続き（テロップ・書き出し）は型の README。
 
 ## 長尺
@@ -54,7 +54,7 @@ uv run -q --with numpy python -I cut-gaps.py
 ## 雑音とクリック
 
 - 作り手の声の複製は、言い出し前の間に「っちっ」というクリックを入れる。`declick.py` で、`cut-gaps.py` より先に消す（クリックが間を割ると、間を詰められない）。
-- 声を作ったら、各場面の声の終わりに雑音がないか確かめる。最後の 0.3 秒の雑音が「砂嵐」に聞こえたことがある。長尺は `check-audio.py`、Shorts は `tools/takes.py` が、声の終わりのあとの雑音を見る。
+- 声を作ったら、各場面の声の終わりに雑音がないか確かめる。最後の 0.3 秒の雑音が「砂嵐」に聞こえたことがある。長尺は `check-audio.py`、Shorts は `takes.py` が、声の終わりのあとの雑音を見る。
 
 ## 声の複製を作り直す
 
