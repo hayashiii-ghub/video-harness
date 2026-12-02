@@ -1,0 +1,43 @@
+# AGENTS.md
+
+作り方の案内は [README.md](README.md)。型だけの決まりは `formats/<型>/AGENTS.md`（作り方は同じ所の README.md）。文書はこの README・AGENTS の組と、ある作業の時だけ読む手順の skill（`.agents/skills/<名前>/SKILL.md`。`.claude/skills` はそこへのリンク）にする。エージェントは、このリポジトリで起動する（作業フォルダで起動すると、このリポジトリの AGENTS.md と skill は読まれない）。
+
+「作り手」は、このリポジトリで動画を作る人（エージェントに頼む人）を指す。
+
+| 作業 | skill |
+|---|---|
+| 新しい動画の作業フォルダを作る・型を写して始める | [`start-video`](.agents/skills/start-video/SKILL.md) |
+| 台本・タイトル・サムネの文を書く | [`write-script`](.agents/skills/write-script/SKILL.md) |
+| 声を作る・選ぶ・読み直す・声の雑音を直す・声の複製を作り直す | [`voice`](.agents/skills/voice/SKILL.md) |
+| 書き出す・速さを変える・仕上げ（音量）・画面を確かめる | [`render`](.agents/skills/render/SKILL.md) |
+| YouTube に上げる・設定する・投稿の係に頼む | [`youtube`](.agents/skills/youtube/SKILL.md) |
+| 完成した動画を保管する・保管した ZIP から戻す・手元を片付ける | [`archive`](.agents/skills/archive/SKILL.md) |
+| 新しい型を足す・手本のチャンネルを調べる・曲やジングルを作る・X や最近の事実を調べる | [`new-format`](.agents/skills/new-format/SKILL.md) |
+
+## 動画をつくるとき
+
+- 動画ごとの作業は、リポジトリの外の作業フォルダ（例：`~/work/sandbox/<日付>/<名前>`）で行う（始め方は skill の `start-video`）。このリポジトリには、手順書・型・共通の道具・何度も使う素材だけを置く。置き場所の分け方は README の表。
+- 決まりと道具は、効く範囲の階層に置く。全部の型に効く決まりはこの AGENTS.md、作業の手順は skill（型ごとの値は書かず、型の AGENTS.md を指す）、型だけの決まりと値は `formats/<型>/AGENTS.md`、型の中のシリーズだけの決まりは `formats/<型>/<シリーズ>/AGENTS.md`。道具は、2つ以上の型で使う物を `common/`、1つの型だけで使う物を `formats/<型>/tools/` に置く。`common/` を直したら、どの型でも最後まで通るか確かめる。型を足す手順は skill の `new-format`（ひな形は `formats/_template/`）。
+- 完成した動画・声の音声・実写の画面収録とスクショ（`in/`）・node_modules はリポジトリに入れない。声の複製の ID（`assets/voice/replicated-voice.json`）を置くのは、リポジトリが非公開のときだけ。公開・共有するときは消す（skill の `voice`）。script.json やログには ID を書かない。声を作り直すときの録音は Git に入れない。
+- 作業先でも `common/.gitignore` の除外を保ち、`git add -f` で回避しない。除外は原本の削除を意味しない。
+- 台本は、どの型でも、作り手に見せる前に必ず別のモデル（agy の Gemini）に見せ、答えを踏まえて直してから出す。手順は skill の `write-script`。
+- 効果音はやわらかく、数を絞る。
+- BGM と効果音はコードで作る（型の AGENTS.md で素材を決めた型は、その決まりを取る）。AI で作った音や外の素材を使うときは、その音のライセンスを作り手に伝えてから（手順は skill の `new-format`）。
+- 最近の事実（株価・上場・新しいモデルなど）の調べもの、Suno で曲を作るときの下調べ、X（旧 Twitter）を調べることは、Grok Build に聞く（Herdr のテンプレート `grok-research`。曲と X の手順は skill の `new-format`）。
+- 新しい素材を `assets/` に足すときは、ライセンスの文も一緒に置く。
+- 公開範囲は作り手が決める。
+- 手本の人をまねる型でも、手本の人の名前は題・説明・ハッシュタグに出さない。立ち絵は作り手の絵にし、手本の人に似せない（型で作り手が決めて手本から写した物は、型の決まりを取る）。手本の言い回し・たとえ・あだ名・経歴の言葉は写さず、作り手の物にする（型で言葉ごと写すと決めた決まり文句は除く）。
+
+## 完成後の保管
+
+- 保管済みになる前は、原本を動かさない・消さない。保管と片付けは毎回作り手の指示を待たず、skill の `archive` の手順で作業の終了工程として行う。検証済みの作業データをゴミ箱へ移すための個別確認は不要。
+
+## 声
+
+- Gemini TTS（ほかの声を使う型は、型の AGENTS.md）。鍵は環境変数からだけ読み、ファイルに書かない。手順は skill の `voice`。
+- 声は作り手が聞き比べて選ぶ。
+
+## 書き出し
+
+- Shorts は 1.1倍速で書き出す。長尺の速さは型の AGENTS.md（書いていない型は等倍）。
+- 仕上げは `common/finish.py` で、どの型も -11 LUFS・トゥルーピーク -1 dBTP 以下にそろえる（-14 だとほかの Shorts より小さく聞こえた）。手順は skill の `render`。

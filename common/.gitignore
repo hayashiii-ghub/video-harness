@@ -1,0 +1,46 @@
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# 原本・完成品はMac/Driveで保管し、Gitのスナップショットに複製しない。
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.[mM]4[vV]
+*.[wW][eE][bB][mM]
+*.[mM][kK][vV]
+*.[aA][vV][iI]
+*.[mM][pP][gG]
+*.[mM][pP][eE][gG]
+*.[mM]2[vV]
+*.[wW][aA][vV]
+*.[pP][cC][mM]
+*.[mM][pP]3
+*.[mM]4[aA]
+*.[aA][aA][cC]
+*.[fF][lL][aA][cC]
+*.[aA][iI][fF]
+*.[aA][iI][fF][fF]
+*.[oO][gG][gG]
+*.[oO][pP][uU][sS]
+
+# モデルや実行キャッシュの保管はGitとは別に管理する。
+*.safetensors
+*.gguf
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.npz
+*.npy
+.cache/
+uv-cache/
+hf-cache/
+model-parts/
+.snap/
+.archives/
+
+# 声の複製の ID は非公開のリポジトリにだけ置く。作業フォルダを別の Git に上げても出ないようにする。
+assets/voice/replicated-voice.json
