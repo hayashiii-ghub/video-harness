@@ -15,19 +15,21 @@ description: 台本・YouTube のタイトル・サムネの文を書くとき�
    - 作り手の言葉（今回の頼みで作り手が言ったこと。言葉のまま）
    - 聞きたいこと（その型らしくない所・直す案を「前：」「後：」で）
    - 読むファイルの道筋（作業フォルダの台本・材料。sandbox の中なら読める）
-3. Herdr のテンプレート `gemini-script`（`~/.config/herdr-core/templates/gemini-script.md`。Grok は `grok-research`、Codex は `codex-work` を同じ形で使う）で、このリポジトリを場所にして立てる。agy を Orchestrator (Neon)・auto モード・リポジトリと sandbox を読む許可で、対話のまま立てる（auto モードにし、書かないことは頼む文と指示で縛る）。作り手は Herdr のアプリのタブで見て、口を挟める。続けて頼むときは同じ相手に `herdr-core send` で送る（台本を貼り直さない）。
+3. `common/ask.sh` の係 `gemini` で、rex のタブに立てて頼む（Grok は `grok`、Codex は `codex` を同じ形で使う。作業フォルダに写した物ではなく、リポジトリの物を動かす）。agy を Orchestrator (Neon)・auto モード・リポジトリと sandbox を読む許可で、このリポジトリを場所にして、対話のまま立てる（auto モードにし、書かないことは頼む文と指示で縛る）。係の決まり（読む物・書かないこと・「— 以上 —」）は、道具が頼む文の前に付けて送る。作り手は rex のタブで見て、口を挟める。続けて頼むときは同じ相手に `send` で送る（台本を貼り直さない）。
 
    ```sh
-   herdr-core run --bg --name <名前> --cwd <このリポジトリ> gemini-script "<頼む文>"
-   /Applications/Herdr.app/Contents/MacOS/Herdr do terminal.keep --terminal <t> --place tab   # 作り手に見えるタブにする
-   herdr-core wait <t> --timeout 1800 && herdr-core read <t>                               # 答え（最後の行は「— 以上 —」）
+   common/ask.sh new gemini <名前> "<頼む文>"   # 1行目が block の ID。手が止まるまで待ち、最後の状態を出す（done なら答えが出ている）
+   common/ask.sh send <block> "<頼む文>"        # 同じ相手に続けて頼む
+   rex capture -b <block> --unwrap --trim        # 答え（最後の行は「— 以上 —」）
    ```
 
-   - 立てた結果の `first_message.sent` が false なら頼みは届いていない。`herdr-core read <t>` で画面を見る（初めての場所だと「このフォルダを信頼しますか」が出る。信頼は作り手が選ぶ）。
+   - 待つのは長くかかることがあるので、背景で動かす。
+   - 画面の答えは、相手の画面の幅で文の途中に改行と空白が入る（`--unwrap` でも戻らない）。台本の JSON など文字そのままが要る物は、agy の会話の記録（`~/.gemini/antigravity-cli/brain/<会話のID>/.system_generated/logs/transcript_full.jsonl` の最後の `PLANNER_RESPONSE` の `content`）から取る。
+   - 「頼める状態でない」「頼みが届いていない」と出たら、`rex capture -b <block>` で画面を見る（初めての場所だと「このフォルダを信頼しますか」が出る。信頼は作り手が選ぶ）。
    - 動画や画像を見せるときは、sandbox の作業フォルダに置いて道筋を書く（20秒ごとの静止画も一緒に。動画を開けないことがある）。
    - 一回きりの `agy -p` は使わない。-p で読む許可を出していないファイルは、自動で断られて答えが空になる。読む許可だけ出したふつうのモードでは、頼んでいないファイルを書いた（作業フォルダにも書かれたことがある）。答えのあとに `git status` と作業フォルダを見て、頼んでいない書き込みが無いか確かめる。
 
-4. 答えは、手を入れずにまず作り手に見せる（`…-Gemini生.md` に写して開く）。直す案はそのあとに別に出す。
+4. 答えは、手を入れずにまず作り手に見せる（`…-Gemini生.md` に写して、作り手が見ている所に送る。Claude Code の Remote Control で見ているなら SendUserFile で送る）。直す案はそのあとに別に出す。
 5. 答えをそのまま使わない。作り手の決まり（このリポジトリと型の AGENTS.md）と合わない所は、決まりを取る。作り手に出すときは、取った指摘・取らなかった指摘を添える。
 
 ## AI 臭い言い回しを入れない（どの型でも）

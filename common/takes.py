@@ -6,10 +6,12 @@
 #   一致を「いちばん良い回と比べる」のは、名前のように whisper がどの回でも聞き違える言葉があるため。
 #   名前：環境変数 VOICE_NAME（呼ばれる名前のひらがな）を渡すと、読み上げ文に「<名前>さん」がある場面で、聞き取りの名前の所が近くないか、
 #   「さん」が抜けた回を問題にする（一致の差では名前だけのずれが 0.03 に届かず、聞くと不自然だった）。
+#   英字：テロップの英字の言葉（yomi.py の読みの表にある物）が聞き取りに無い回を問題にする。MCP を「エーピーアイ」と読んだ回が、
+#   ほかの言葉が合っていて一致 0.93 のまま通り、聞いて見つけた。
 # - 土台の回：問題の場面が少ない回。同じなら、基準の wav（公開した動画の丸ごとの声）に音色と上下の幅が近い回。
 #   基準を渡さないときは、上ずりの秒の合計が少ない回。場面ごとに回を混ぜすぎると、声の調子が飛んで「全体的に変」になった。
 # - 土台の回で問題がある場面だけ、問題の無い回に替える。どの回にも問題があれば、いちばんましな回にして「読み直し」に出す
-#   読み違い（言葉が抜けるとテロップと合わない）は、上ずりより悪いとみる
+#   読み違い・名前・英字（言葉が抜けるとテロップと合わない）は、上ずりより悪いとみる
 #   （その場面だけ読み上げ文の読点を抜いて、node tts.mjs <id> で読み直すと直ることが多い）。
 # 聞き取りは audio/takes/heard.json に残す（作り直した wav だけ聞き直す）。
 import difflib
@@ -81,6 +83,22 @@ def name_ok(heard):
     return False
 
 
+def missing_words(telop, heard):
+    """テロップの英字の言葉のうち、どの聞き取りにも（英字のままでも読みでも）出てこない物。読みの表に無い言葉は見ない。"""
+    ks = [kana(h) for h in heard]
+    return [w for w in sorted(set(re.findall(r'[A-Za-z][A-Za-z0-9]+', ' '.join(telop)))) if kana(w)
+            and not any(w.lower() in h.lower() for h in heard) and not any(kana(w) in k for k in ks)]
+
+
+if '--selftest' in sys.argv:
+    assert missing_words(['{API}とか{Claude}に'], ['APIとかクロードに']) == []
+    assert missing_words(['{API}を'], ['apiを']) == []
+    assert missing_words(['{API}と{Claude}'], ['MPIとクロード', 'えむぴーあいとクロード']) == ['API']
+    assert missing_words(['だから国は/{MCP}とか{プラグイン}'], ['だからクイーンはAPIとかプラグイン']) == ['MCP']
+    assert missing_words(['だから国は/{MCP}とか{プラグイン}'], ['だから国はmcpとかプラグイン']) == []
+    sys.exit(print('ok'))
+
+
 def timbre(a, sr):
     """声のある所の 1/3 オクターブごとの大きさ（全体の大きさをそろえて）と、高さの上下の幅（半音、10〜90%）。"""
     h = int(0.04 * sr)
@@ -125,8 +143,10 @@ def problems(sid, lb):
         return ['無い']
     m, hi, noise = score[sid, lb]
     best = max(score[sid, x][0] for x in labels if (sid, x) in score)
-    named = bool(NAME) and NAME + 'さん' in kana(next(sc['tts'] for sc in scenes if sc['id'] == sid))
+    sc = next(sc for sc in scenes if sc['id'] == sid)
+    named, miss = bool(NAME) and NAME + 'さん' in kana(sc['tts']), missing_words(sc['telop'], heard[sid, lb])
     return ((['読み違い'] if m < best - MATCH_GAP else []) + (['名前'] if named and not name_ok(heard[sid, lb]) else [])
+            + ([f'英字（{"・".join(miss)}）'] if miss else [])
             + ([f'上ずり{hi:.2f}秒'] if hi >= HIGH_SEC else []) + (['雑音'] if noise else []))
 
 
@@ -154,7 +174,7 @@ for sc in scenes:
             pick = max(ok, key=lambda lb: score[sid, lb][0])
         else:
             pick = min((lb for lb in labels if (sid, lb) in score),
-                       key=lambda lb: (bool({'読み違い', '名前'} & set(problems(sid, lb))), len(problems(sid, lb)),
+                       key=lambda lb: (any(x in ('読み違い', '名前') or x.startswith('英字') for x in problems(sid, lb)), len(problems(sid, lb)),
                                        score[sid, lb][1], -score[sid, lb][0]))
             redo.append(sid)
     picks[sid] = pick

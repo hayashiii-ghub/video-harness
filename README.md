@@ -1,6 +1,6 @@
 # video-harness
 
-コーディングエージェント（Claude Code など）に YouTube の動画を作らせるための「ハーネス」。決まり（AGENTS.md）・作業ごとの手順書（skill）・共通の道具（common/）・ほかのエージェントへの頼み方（herdr-templates/）だけを入れ、動画の型の中身（台本の決まり・立ち絵・背景）は入れていない。型は `formats/_template/` を写して作る。
+コーディングエージェント（Claude Code など）に YouTube の動画を作らせるための「ハーネス」。決まり（AGENTS.md）・作業ごとの手順書（skill）・共通の道具（common/）だけを入れ、動画の型の中身（台本の決まり・立ち絵・背景）は入れていない。型は `formats/_template/` を写して作る。
 
 ## 要る物
 
@@ -11,9 +11,7 @@
 | node | 声の道具（`common/tts.mjs`・`gen-batch.mjs`・`replicate-voice.mjs`） |
 | ffmpeg（と fontconfig の `fc-match`） | 書き出し・音量の仕上げ |
 | Gemini の API キー | 声（Gemini TTS）と手本の分析。環境変数 `GEMINI_API_KEY` で渡し、ファイルに書かない（キーチェーンから読むなら `GEMINI_API_KEY=$(security find-generic-password -s GEMINI_API_KEY -w)`） |
-| Herdr（`herdr-core`）と、agy（Gemini）・codex・grok の CLI | 台本を別のモデルに見せる・画像を描かせる・最近の事実を調べる係を、対話のまま立てる |
-
-Herdr のテンプレートは `herdr-templates/` にある。`~/.config/herdr-core/templates/` に写し、`<…>` の所（リポジトリと作業フォルダの絶対パス）を埋めて使う。
+| rex・jq と、agy（Gemini）・codex・grok の CLI | 台本を別のモデルに見せる・画像を描かせる・最近の事実を調べる係を、rex のタブに対話のまま立てる（`common/ask.sh`）。エージェントも rex の端末で動かす |
 
 ## 構造
 
@@ -21,9 +19,8 @@ Herdr のテンプレートは `herdr-templates/` にある。`~/.config/herdr-c
 |---|---|
 | `AGENTS.md` | 全部の型に効く決まり（エージェント向け） |
 | `.agents/skills/` | 作業の手順書7つ（start-video・write-script・voice・render・youtube・archive・new-format）。`.claude/skills` はここへのリンク |
-| `common/` | 2つ以上の型で使う道具（声・声の後処理・音量の仕上げ・保管・立ち絵の切り分けと口の部品） |
+| `common/` | 2つ以上の型で使う道具（声・声の後処理・音量の仕上げ・保管・立ち絵の切り分けと口の部品・別の AI に頼む） |
 | `formats/_template/` | 新しい型のひな形 |
-| `herdr-templates/` | ほかのエージェント（Gemini・Grok・Codex）を立てるときのテンプレート |
 
 型は `formats/<型>/` に置く。1つの型だけで使う道具と素材は、その型の `tools/`・`assets/` に置く。2つ以上の型で使う素材は `assets/` に置く。
 

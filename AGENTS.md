@@ -1,6 +1,6 @@
 # AGENTS.md
 
-作り方の案内は [README.md](README.md)。型だけの決まりは `formats/<型>/AGENTS.md`（作り方は同じ所の README.md）。文書はこの README・AGENTS の組と、ある作業の時だけ読む手順の skill（`.agents/skills/<名前>/SKILL.md`。`.claude/skills` はそこへのリンク）にする。エージェントは、このリポジトリで起動する（作業フォルダで起動すると、このリポジトリの AGENTS.md と skill は読まれない）。
+作り方の案内は [README.md](README.md)。型だけの決まりは `formats/<型>/AGENTS.md`（作り方は同じ所の README.md）。文書はこの README・AGENTS の組と、ある作業の時だけ読む手順の skill（`.agents/skills/<名前>/SKILL.md`。`.claude/skills` はそこへのリンク）にする。エージェントは、rex の端末で、このリポジトリで起動する（作業フォルダで起動すると、このリポジトリの AGENTS.md と skill は読まれない。rex の外で起動すると、別の AI に頼む `common/ask.sh` が動かない）。
 
 「作り手」は、このリポジトリで動画を作る人（エージェントに頼む人）を指す。
 
@@ -23,7 +23,7 @@
 - 台本は、どの型でも、作り手に見せる前に必ず別のモデル（agy の Gemini）に見せ、答えを踏まえて直してから出す。手順は skill の `write-script`。
 - 効果音はやわらかく、数を絞る。
 - BGM と効果音はコードで作る（型の AGENTS.md で素材を決めた型は、その決まりを取る）。AI で作った音や外の素材を使うときは、その音のライセンスを作り手に伝えてから（手順は skill の `new-format`）。
-- 最近の事実（株価・上場・新しいモデルなど）の調べもの、Suno で曲を作るときの下調べ、X（旧 Twitter）を調べることは、Grok Build に聞く（Herdr のテンプレート `grok-research`。曲と X の手順は skill の `new-format`）。
+- 最近の事実（株価・上場・新しいモデルなど）の調べもの、Suno で曲を作るときの下調べ、X（旧 Twitter）を調べることは、Grok Build に聞く（`common/ask.sh` の係 `grok`。立て方は skill の `write-script` の「台本を Gemini に見せる」と同じ。曲と X の手順は skill の `new-format`）。
 - 新しい素材を `assets/` に足すときは、ライセンスの文も一緒に置く。
 - 公開範囲は作り手が決める。
 - 手本の人をまねる型でも、手本の人の名前は題・説明・ハッシュタグに出さない。立ち絵は作り手の絵にし、手本の人に似せない（型で作り手が決めて手本から写した物は、型の決まりを取る）。手本の言い回し・たとえ・あだ名・経歴の言葉は写さず、作り手の物にする（型で言葉ごと写すと決めた決まり文句は除く）。
