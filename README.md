@@ -11,7 +11,7 @@
 | node | 声の道具（`common/tts.mjs`・`gen-batch.mjs`・`replicate-voice.mjs`） |
 | ffmpeg（と fontconfig の `fc-match`） | 書き出し・音量の仕上げ |
 | Gemini の API キー | 声（Gemini TTS）と手本の分析。環境変数 `GEMINI_API_KEY` で渡し、ファイルに書かない（キーチェーンから読むなら `GEMINI_API_KEY=$(security find-generic-password -s GEMINI_API_KEY -w)`） |
-| rex・jq と、agy（Gemini）・codex・grok の CLI | 台本を別のモデルに見せる・画像を描かせる・最近の事実を調べる係を、rex のタブに対話のまま立てる（`common/ask.sh`）。エージェントも rex の端末で動かす |
+| rex・jq と、agy（Gemini）・codex・grok の CLI | 台本を別のモデルに書かせる・画像を描かせる・最近の事実を調べる係を、rex のタブに対話のまま立てる（`common/ask.sh`）。エージェントも rex の端末で動かす |
 
 ## 構造
 
@@ -39,7 +39,7 @@
 ## 1本の流れ
 
 1. 型を作業フォルダに写す（skill の [`start-video`](.agents/skills/start-video/SKILL.md)）。
-2. 台本を書き、別のモデル（Gemini）に見せて直し、作り手に見せる（[`write-script`](.agents/skills/write-script/SKILL.md)）。
+2. 台本を別のモデル（agy の Gemini、Neon）に書かせて直し、台本だけを作り手に見せる（[`write-script`](.agents/skills/write-script/SKILL.md)）。
 3. 声を作り、作り手が聞いて選ぶ（[`voice`](.agents/skills/voice/SKILL.md)）。
 4. 書き出して音量をそろえる（[`render`](.agents/skills/render/SKILL.md)）。
 5. YouTube に上げる（[`youtube`](.agents/skills/youtube/SKILL.md)）。
