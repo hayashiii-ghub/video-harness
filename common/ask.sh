@@ -21,7 +21,7 @@ send() {
     sleep 1
   done
   [[ $before =~ ^(idle|done|error)\  ]] || { echo "頼める状態でない（${before}）" >&2; exit 1; }
-  # 立てた直後は idle と出ても入力欄がまだ受けず、頼みが消えた（2026-12-05、agy）
+  # 立てた直後は idle と出ても入力欄がまだ受けず、頼みが消える（agy）
   sleep 3
   # rex send だと、頼む文の改行が1行ごとの送信になる
   rex api call -s "$b" block.event "$(jq -n --arg b "$b" --arg t "$2" '{block_id: $b, event: {type: "paste", payload: {text: $t}}}')" >/dev/null

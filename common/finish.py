@@ -3,12 +3,12 @@
 # 実写などを前後につなぐときは、部品を順に並べる（映像=音。音を書かない部品は、その動画の音を使う）。部品はどれも同じ大きさ・30fps にしておく。
 #   uv run -q --with numpy python -I finish.py out/<名前>.mp4 out/intro.mp4 out/render.mp4=audio/mix.wav
 # 部品の音だけに処理をかけるときは、# のあとに ffmpeg の音のフィルタを書く（映像=音#フィルタ、映像#フィルタ）。
-# 例：画面収録の小さい声を、コンプレッサーで山を抑えてから上げる（作り手に「音が小さい」と言われて上げた）。
+# 例：画面収録の小さい声を、コンプレッサーで山を抑えてから上げる。
 # 画面収録の音は頭から読むので、型の道具で、頭から0秒で切らずに作った部品にだけ使える
 #   uv run -q --with numpy python -I finish.py out/<名前>.mp4 \
 #     'out/intro.mp4=in/intro.mov#highpass=f=70,acompressor=threshold=-26dB:ratio=4:attack=5:release=150:knee=4,volume=15.5dB,alimiter=limit=0.84:level=disabled:latency=1' \
 #     out/render.mp4=audio/mix.wav out/outro.mp4=out/outro.wav
-# HyperFrames の書き出しの AAC は、mix.wav より山が 2.4 dB 高く（+0.96 dBTP）、21ms 遅れていた。
+# HyperFrames の書き出しの AAC は、mix.wav より山が 2.4 dB ほど高くなり、21ms 遅れる。
 # そのため音は元の PCM からつなぎ、AAC にするのは最後の1回だけにする。
 import json
 import os
@@ -19,7 +19,7 @@ import sys
 import numpy as np
 
 FPS, SR = 30, 48000
-TARGET = -11.0  # LUFS。-14 だとほかの Shorts より小さく聞こえた（作り手が聞き比べた）。YouTube は大きい動画を下げるだけなので、上げすぎても損はない
+TARGET = -11.0  # LUFS。-14 だとほかの Shorts より小さく聞こえる。YouTube は大きい動画を下げるだけなので、上げすぎても損はない
 CEIL = -1.5  # dBFS。リミッターの天井。-1 より余裕をとる
 RAW = ['-f', 'f32le', '-ac', '2', '-ar', str(SR)]
 
@@ -57,7 +57,7 @@ if __name__ == '__main__':
         # フィルタの中にも = があるので、先に # で分ける
         head, _, af = arg.partition('#')
         video, _, src = head.partition('=')
-        # 長さは部品ごとのコマの速さで出す（iPhone の実写は 24fps。30 で割ると音が短く切られた）
+        # 長さは部品ごとのコマの速さで出す（iPhone の実写は 24fps。30 で割ると音が短く切られる）
         st = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=nb_frames,r_frame_rate', '-of', 'json', video],
                                        capture_output=True, text=True, check=True).stdout)['streams'][0]
         num, den = map(int, st['r_frame_rate'].split('/'))

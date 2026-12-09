@@ -2,7 +2,7 @@
 #   uv run -q --with numpy python -I cut-gaps.py          … script.json の全場面
 #   GAP=0.6 uv run -q --with numpy python -I cut-gaps.py  … 文の中の間の上限（秒。既定 0.4）
 # その場で書き換える。詰めたあとの間は上限以下なので、何度実行しても同じ結果になる。
-# ffmpeg の silenceremove は息や小さな雑音で間が途切れて詰まらなかったので、10ms ごとの音量で決める。
+# ffmpeg の silenceremove は息や小さな雑音で間が途切れて詰まらないので、10ms ごとの音量で決める。
 import json
 import os
 import wave

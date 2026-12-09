@@ -2,7 +2,7 @@
 //   GEMINI_API_KEY=... node replicate-voice.mjs <見本の録音> <同意文の録音> [表示名]   … 作業フォルダで実行する（script.json と assets/voice/ を読み書きする）
 // 見本は動画で出したい調子で10〜30秒。複製した声は見本の勢いや抑揚をまねる。同意文は決まった文を作り手が読む：
 //   私はこの音声の所有者であり、Googleがこの音声を使用して音声合成モデルを作成することを承認します。
-// 見本と同意文は同じマイク・同じ部屋・同じ距離と大きさで録る（違うと「話者が一致しない」で弾かれた）。
+// 見本と同意文は同じマイク・同じ部屋・同じ距離と大きさで録る（違うと「話者が一致しない」で弾かれる）。
 // モデルは script.json の model（環境変数 TTS_MODEL でもよい）。
 // できた ID と期限（expire_time）は assets/voice/replicated-voice.json に書く。script の voice を空にしておくと、tts.mjs・gen-batch.mjs がここから読む。
 // リポジトリの assets/voice/ にも写してコミットする（GitHub が非公開だから置いている。画面には ID を出さない）。

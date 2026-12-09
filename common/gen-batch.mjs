@@ -3,7 +3,7 @@
 //   GEMINI_API_KEY=... node gen-batch.mjs           … 声の無い全場面
 //   GEMINI_API_KEY=... node gen-batch.mjs c07 c08   … 場面 ID がこの文字で始まる場面だけ
 // モデルは TTS_MODEL → script.json の model。声は TTS_VOICE → script.json の voice → assets/voice/replicated-voice.json の id。鍵は環境変数からだけ読む。
-// 話し方は TTS_STYLE → script.json の style（短い英語の指示。文とは別の欄で渡すので読み上げられない。無いと冒頭が片言に聞こえた型があった）。
+// 話し方は TTS_STYLE → script.json の style（短い英語の指示。文とは別の欄で渡すので読み上げられない。無いと冒頭が片言に聞こえることがある）。
 // 作り直すときは audio/<id>.wav を消す（audio/batch に同じ名前の wav があると読ませないので、あればそれも消す）。
 // まとめ読みで起きたこと：最後の場面のあとに約50秒の小さな雑音と「プツッ」が付く、最後の場面を2回続けて読む、文の頭の「……」を「ええ」と読む。
 // 切り分けたら check-audio.py で探し、外れた場面は1場面だけで読ませ直す。
