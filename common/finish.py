@@ -4,7 +4,7 @@
 #   uv run -q --with numpy python -I finish.py out/<名前>.mp4 out/intro.mp4 out/render.mp4=audio/mix.wav
 # 部品の音だけに処理をかけるときは、# のあとに ffmpeg の音のフィルタを書く（映像=音#フィルタ、映像#フィルタ）。
 # 例：画面収録の小さい声を、コンプレッサーで山を抑えてから上げる。
-# 画面収録の音は頭から読むので、型の道具で、頭から0秒で切らずに作った部品にだけ使える
+# 画面収録の音は頭から読むので、画面収録を頭から切らずに使う部品にだけ使える
 #   uv run -q --with numpy python -I finish.py out/<名前>.mp4 \
 #     'out/intro.mp4=in/intro.mov#highpass=f=70,acompressor=threshold=-26dB:ratio=4:attack=5:release=150:knee=4,volume=15.5dB,alimiter=limit=0.84:level=disabled:latency=1' \
 #     out/render.mp4=audio/mix.wav out/outro.mp4=out/outro.wav

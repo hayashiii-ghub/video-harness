@@ -15,7 +15,7 @@ const opt = (name, fallback) => (args.includes(name) ? args.splice(args.indexOf(
 const script = JSON.parse(readFileSync(dir + 'script.json', 'utf8'))
 const model = opt('--model', process.env.TTS_MODEL || script.model)
 const voices = opt('--voices', null)?.split(',').map((v) => v.trim()).filter(Boolean)
-// Shorts の型の tools/whole.py は whole/ に写して動かすので、一つ上の assets/ も見る
+// whole.py は whole/ に写して動かすので、一つ上の assets/ も見る
 const voiceFile = [dir, dir + '../'].map((d) => d + 'assets/voice/replicated-voice.json').find(existsSync)
 const voice = opt('--voice', process.env.TTS_VOICE || script.voice) || (voiceFile ? JSON.parse(readFileSync(voiceFile, 'utf8')).id : '')
 const style = opt('--style', script.style)

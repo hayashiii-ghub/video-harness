@@ -6,12 +6,13 @@
 
 | 物 | 使い道 |
 |---|---|
-| Mac（Apple Silicon） | 文字起こし（mlx-whisper）・鍵の読み出し（キーチェーン）・字（ヒラギノなど Mac 付属のフォント）が Mac 前提 |
+| Mac（Apple Silicon） | 鍵の読み出し（キーチェーン）・字（ヒラギノなど Mac 付属のフォント）が Mac 前提 |
 | uv | Python の道具を依存ごと動かす（`uv run -q --with <ライブラリ> python -I <道具>`。各道具の頭に書いてある） |
 | node | 声の道具（`common/tts.mjs`・`gen-batch.mjs`・`replicate-voice.mjs`） |
 | ffmpeg（と fontconfig の `fc-match`） | 書き出し・音量の仕上げ |
+| CrispASR と Cohere Transcribe 2（gguf） | 声の聞き取り（字ごとの時刻。`common/asr.py`）。置き場所を環境変数 `ASR_ENGINE`・`ASR_MODEL` で渡す |
 | Gemini の API キー | 声（Gemini TTS）と手本の分析。環境変数 `GEMINI_API_KEY` で渡し、ファイルに書かない（キーチェーンから読むなら `GEMINI_API_KEY=$(security find-generic-password -s GEMINI_API_KEY -w)`） |
-| rex・jq と、agy（Gemini）・codex・grok の CLI | 台本を別のモデルに書かせる・画像を描かせる・最近の事実を調べる係を、rex のタブに対話のまま立てる（`common/ask.sh`）。エージェントも rex の端末で動かす |
+| rex・jq と、agy（Gemini）・codex・grok の CLI | 台本を書かせる・声を聞いて選ばせる・絵を直す（agy の Gemini。文書では Neon）、絵をゼロから描かせる（codex）、最近の事実を調べる（grok）係を、rex のタブに対話のまま立てる（`common/ask.sh`）。エージェントも rex の端末で動かす |
 
 ## 構造
 
@@ -19,7 +20,7 @@
 |---|---|
 | `AGENTS.md` | 全部の型に効く決まり（エージェント向け） |
 | `.agents/skills/` | 作業の手順書7つ（start-video・write-script・voice・render・youtube・archive・new-format）。`.claude/skills` はここへのリンク |
-| `common/` | 2つ以上の型で使う道具（声・声の後処理・音量の仕上げ・保管・立ち絵の切り分けと口の部品・別の AI に頼む） |
+| `common/` | 2つ以上の型で使う道具（声・声の聞き取り・声の後処理・縦の Shorts の書き出しの共通の所・録画を塊に分ける・音量の仕上げ・保管・立ち絵の切り分けと口の部品・別の AI に頼む） |
 | `formats/_template/` | 新しい型のひな形 |
 
 型は `formats/<型>/` に置く。1つの型だけで使う道具と素材は、その型の `tools/`・`assets/` に置く。2つ以上の型で使う素材は `assets/` に置く。
@@ -39,8 +40,8 @@
 ## 1本の流れ
 
 1. 型を作業フォルダに写す（skill の [`start-video`](.agents/skills/start-video/SKILL.md)）。
-2. 台本を別のモデル（agy の Gemini、Neon）に書かせて直し、台本だけを作り手に見せる（[`write-script`](.agents/skills/write-script/SKILL.md)）。
-3. 声を作り、作り手が聞いて選ぶ（[`voice`](.agents/skills/voice/SKILL.md)）。
+2. 台本を Neon（agy の Gemini）に書かせ、決まりに合わせて直し、作り手に見せる（[`write-script`](.agents/skills/write-script/SKILL.md)）。
+3. 声を作り、Neon が聞いて場面ごとに選び、最後に作り手が聞いて決める（[`voice`](.agents/skills/voice/SKILL.md)）。
 4. 書き出して音量をそろえる（[`render`](.agents/skills/render/SKILL.md)）。
 5. YouTube に上げる（[`youtube`](.agents/skills/youtube/SKILL.md)）。
 6. ZIP にして保管先へ。クラウドに上がって大きさが同じなら、手元の作業フォルダを片付ける（[`archive`](.agents/skills/archive/SKILL.md)）。

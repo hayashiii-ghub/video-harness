@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # 別の AI に頼む。rex のタブで対話のまま立てて、係の決まりと頼みを送り、手が止まるまで待つ。
-#   common/ask.sh new <係> <名前> "<頼む文>"   係は gemini（台本を見る）・grok（調べる）・codex（画像と素材）。1行目に block の ID を出す
+#   common/ask.sh new <係> <名前> "<頼む文>"   係は gemini（台本を見る）・gemini-image（今ある絵を直す）・grok（調べる）・codex（絵と素材をゼロから作る）。1行目に block の ID を出す
 #   common/ask.sh send <block> "<頼む文>"      同じ相手に続けて頼む
-# 終わると最後の状態（done・idle・blocked・error）を出す。答えは rex capture -b <block> --unwrap --trim で読む。
+#   common/ask.sh answer <block> [json]         agy（gemini の係）の最後の答えを、会話の記録から字のまま出す。json を付けると、最初の json のコードブロックの中だけ
+# 終わると最後の状態（done・idle・blocked・error）を出す。答えは rex capture -b <block> --unwrap --trim で読む（画面は折り返しと飾りが入るので、字のまま要る物は answer）。
 set -euo pipefail
 # rex の外から動かすと、作り手が見ていないセッションにタブが開く
 [[ -n ${REX_BLOCK:-} ]] || { echo "rex の中の端末で動かす（REX_BLOCK が無い）" >&2; exit 1; }
@@ -43,12 +44,20 @@ new)
   case ${2:-} in
   gemini)
     cmd=(/opt/homebrew/bin/agy --model gemini-pro-orchestrator-neon --mode auto --add-dir "$HOME/work/sandbox" --settings "{\"permissions\":{\"allow\":[\"read_file($repo)\",\"read_file($HOME/work/sandbox)\"]}}")
-    role='あなたは動画の台本を見る係。始める前に、このリポジトリの AGENTS.md、`.agents/skills/write-script/SKILL.md`、頼みにある型の `formats/<型>/AGENTS.md` を読み、その決まりに従う（要約で済ませず、決まりの文を守る）。
+    role='あなたは動画の台本と声を確かめる係。始める前に、このリポジトリの AGENTS.md、`.agents/skills/write-script/SKILL.md`、頼みにある型の `formats/<型>/AGENTS.md` を読み、その決まりに従う（要約で済ませず、決まりの文を守る）。
 
 - ファイルは書かない・直さない。答えはこの画面に書く。直す案は「前：」「後：」で、前は台本の文字そのまま。
 - 台本や材料のファイルは、頼みに書かれた道筋（多くは ~/work/sandbox/ の中）から読む。
 - 作り手が言っていない体験・数字・事実を足さない。確かめたことと推測を分ける。
 - 終わったら、最後に「— 以上 —」とだけ書いた行を置く。'
+    ;;
+  gemini-image)
+    cmd=(/opt/homebrew/bin/agy --model gemini-pro-orchestrator-neon --mode auto --add-dir "$HOME/work/sandbox" --settings "{\"permissions\":{\"allow\":[\"read_file($repo)\",\"read_file($HOME/work/sandbox)\",\"write_file($HOME/work/sandbox)\"]}}")
+    role='あなたは今ある絵を直す係。始める前に、このリポジトリの AGENTS.md と、頼みに関係する `.agents/skills/<名前>/SKILL.md` と `formats/<型>/AGENTS.md` を読み、その決まりに従う。
+
+- 書くのは、頼みで言われた sandbox の中のフォルダだけ。リポジトリのファイルは直さない。
+- 変えてよいと言われた所の外は、元と画素で同じに保つ。終わったら元と画素で比べ、変わった範囲を書く。
+- 終わったら、作ったファイルの道筋と確かめたことを書き、最後に「— 以上 —」とだけ書いた行を置く。'
     ;;
   grok)
     cmd=(/opt/homebrew/bin/grok --permission-mode auto)
@@ -60,13 +69,13 @@ new)
     ;;
   codex)
     cmd=(/opt/homebrew/bin/codex -m gpt-6.2-sol --add-dir "$HOME/work/sandbox" --approve-for-me)
-    role='あなたは画像と素材の係。始める前に、このリポジトリの AGENTS.md と、頼みに関係する `.agents/skills/<名前>/SKILL.md` と `formats/<型>/AGENTS.md` を読み、その決まりに従う。
+    role='あなたは絵と素材をゼロから作る係。始める前に、このリポジトリの AGENTS.md と、頼みに関係する `.agents/skills/<名前>/SKILL.md` と `formats/<型>/AGENTS.md` を読み、その決まりに従う。
 
 - 書くのは、頼みで言われた sandbox の中のフォルダだけ。リポジトリのファイルは、頼みで言われない限り直さない。
 - 元の絵を直すときは、変えてよい所の外が画素で同じか確かめて、変わった範囲を書く。
 - 終わったら、作ったファイルの道筋と確かめたことを書き、最後に「— 以上 —」とだけ書いた行を置く。'
     ;;
-  *) echo "係は gemini・grok・codex" >&2; exit 1 ;;
+  *) echo "係は gemini・gemini-image・grok・codex" >&2; exit 1 ;;
   esac
   made=$(rex run -c "$repo" --focus=false --json -- "${cmd[@]}")
   b=$(jq -r '.block_ids[0]' <<<"$made")
@@ -75,5 +84,13 @@ new)
   send "$b" "$role"$'\n\n'"$4"
   ;;
 send) send "$2" "$3" ;;
-*) sed -n '2,5p' "$0" >&2; exit 1 ;;
+answer)
+  # 窓の中の agy が開いている会話（brain/<ID>）を探す。いちばん新しい記録を読むと、別のセッションの agy の答えを拾う
+  pid=$(rex block call -b "$2" process | jq -r .child.pid)
+  id=$(lsof -Fn -p "$pid" | grep -o 'brain/[0-9a-f-]\{36\}' | head -1)
+  [[ -n $id ]] || { echo "agy の会話が見つからない（${2}）" >&2; exit 1; }
+  a=$(jq -rs '[.[] | select(.type == "PLANNER_RESPONSE")][-1].content' "$HOME/.gemini/antigravity-cli/$id/.system_generated/logs/transcript_full.jsonl")
+  if [[ ${3:-} == json ]]; then awk '/^```json/{f=1; next} /^```/{if (f) exit} f' <<<"$a"; else echo "$a"; fi
+  ;;
+*) sed -n '2,6p' "$0" >&2; exit 1 ;;
 esac

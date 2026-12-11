@@ -1,7 +1,7 @@
-# 丸ごと1回で作った声を、場面ごとの audio/<id>.wav に切り分ける（そのあとは declick.py → cut-gaps.py → words.py → tools/render.py のいつもの手順）。
-# whisper の言葉の時刻を、台本の読み上げ文とかなで突き合わせ（yomi.py）、
+# 丸ごと1回で作った声を、場面ごとの audio/<id>.wav に切り分ける（そのあとは declick.py → cut-gaps.py → words.py → 型の書き出しのいつもの手順）。
+# 聞き取った字の時刻（asr.py）を、台本の読み上げ文とかなで突き合わせ（yomi.py）、
 # 場面の境目では、前の場面の最後の字と次の場面の最初の字のあいだで、いちばん静かな 10ms で切る。
-#   uv run -q --with mlx-whisper --with pykakasi --with numpy python -I split.py <作業フォルダ> <丸ごとの wav> [<名前>]
+#   uv run -q --with pykakasi --with numpy python -I split.py <作業フォルダ> <丸ごとの wav> [<名前>]
 # <名前> を付けると audio/takes/<id>-<名前>.wav に書く（丸ごとの声を何本か作り、場面ごとに選ぶとき）。
 import difflib
 import json
@@ -9,10 +9,10 @@ import os
 import sys
 import wave
 
-import mlx_whisper
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import asr  # noqa: E402
 from yomi import heard_kana, kana  # noqa: E402
 
 D, src = sys.argv[1], sys.argv[2]
@@ -21,9 +21,7 @@ scenes = json.load(open(f'{D}/script.json', encoding='utf-8'))['scenes']
 said = [kana(s['tts']) for s in scenes]
 ends = np.cumsum([len(x) for x in said])
 
-words = [{'w': w['word'], 's': w['start'], 'e': w['end']} for seg in mlx_whisper.transcribe(
-    src, path_or_hf_repo='mlx-community/whisper-large-v3-turbo', language='ja', word_timestamps=True)['segments']
-    for w in seg['words']]
+words = asr.words(src)
 heard, times = heard_kana(words, 0)
 m = difflib.SequenceMatcher(None, ''.join(said), heard, autojunk=False)
 pairs = [(b.a + i, b.b + i) for b in m.get_matching_blocks() for i in range(b.size)]

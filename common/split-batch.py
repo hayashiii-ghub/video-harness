@@ -1,10 +1,10 @@
 # まとめて読ませた声（audio/batch/<最初>__<最後>.wav、gen-batch.mjs が作る）を場面ごとに切り分けて audio/<id>.wav にする。
-#   uv run -q --with numpy --with mlx-whisper --with pykakasi python -I split-batch.py audio/batch/c07-02__c07-09.wav
+#   uv run -q --with numpy --with pykakasi python -I split-batch.py audio/batch/c07-02__c07-09.wav
 # 段落の間だけでは文の中の間と長さが変わらず切り違えるので、文字起こしと台本の tts を「かな」にそろえて並べ、
 # 前の場面の最後に合った文字の時刻と、次の場面の最初に合った文字の時刻のあいだで、いちばん長い無音の真ん中で切る。
 # 最後の場面には、まとめ読みの終わりに付いた物（約50秒の雑音と「プツッ」、2回目の読み）もそのまま入る。check-audio.py で探す。
 # batch の範囲にある全場面の audio/<id>.wav を上書きする。1場面だけ読ませ直したあとに古い batch を切り直すと、直した声が元に戻る。
-# mlx-whisper を使うので、Apple Silicon でだけ動く。
+# 聞き取りは asr.py。
 import difflib
 import json
 import os
@@ -12,11 +12,13 @@ import re
 import sys
 import wave
 
-import mlx_whisper
 import numpy as np
 import pykakasi
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)
+import asr  # noqa: E402
+
 path = sys.argv[1]
 first, last = os.path.basename(path)[:-4].split('__')
 scenes = json.load(open(os.path.join(ROOT, 'script.json')))['scenes']
@@ -33,14 +35,12 @@ hop = rate // 100
 fr = x[: len(x) // hop * hop].reshape(-1, hop).astype(float) / 32768
 loud = 20 * np.log10(np.sqrt((fr**2).mean(1)) + 1e-9) > -45
 
-res = mlx_whisper.transcribe(path, path_or_hf_repo='mlx-community/whisper-large-v3-turbo', language='ja', word_timestamps=True)
 chars, times = [], []
-for seg in res['segments']:
-    for wd in seg.get('words', []):
-        t = norm(wd['word'])
-        for k, ch in enumerate(t):
-            chars.append(ch)
-            times.append(wd['start'] + (wd['end'] - wd['start']) * (k + 0.5) / max(len(t), 1))
+for wd in asr.words(path):
+    t = norm(wd['w'])
+    for k, ch in enumerate(t):
+        chars.append(ch)
+        times.append(wd['s'] + (wd['e'] - wd['s']) * (k + 0.5) / max(len(t), 1))
 heard = ''.join(chars)
 script = ''
 starts = []
